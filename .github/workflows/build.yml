@@ -1,0 +1,32 @@
+name: build-wasm
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install clang + lld
+        run: sudo apt-get update && sudo apt-get install -y clang lld
+
+      - name: Build WASM
+        run: |
+          clang++ --target=wasm32 -std=c++17 -O3 \
+            -nostdlib -fno-exceptions -fno-rtti -fno-builtin \
+            -Wl,--no-entry \
+            -Wl,--export=px_init -Wl,--export=px_io \
+            -Wl,--export=px_search -Wl,--export=px_perft \
+            -Wl,-z,stack-size=1048576 \
+            -Wl,--initial-memory=50331648 \
+            -Wl,--strip-all -Wl,--lto-O3 \
+            px6.cpp -o px6.wasm
+          ls -l px6.wasm
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: px6-wasm
+          path: px6.wasm
